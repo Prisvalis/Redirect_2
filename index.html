@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Redirecting…</title>
+
+    <!--
+      靜態版的目標網址來源（依優先順序）：
+      1) <meta name="redirect-target" content="https://example.com">
+      2) window.__REDIRECT_TARGET__ = "https://example.com"
+
+      若你使用 Cloudflare Pages Functions（建議），請看 README.md：
+      你可以用環境變數 TARGET_URL 直接回傳 302，而不必依賴這個靜態頁。
+    -->
+    <meta name="redirect-target" content="" />
+    <meta http-equiv="refresh" content="0; url=" />
+
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: #111;
+        --muted: #666;
+        --bg: #fff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fg: #eee;
+          --muted: #aaa;
+          --bg: #0b0b0c;
+        }
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto,
+          Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+        background: var(--bg);
+        color: var(--fg);
+      }
+      main {
+        max-width: 720px;
+        margin: 12vh auto;
+        padding: 0 20px;
+      }
+      h1 {
+        font-size: 18px;
+        font-weight: 650;
+        margin: 0 0 10px;
+      }
+      p {
+        margin: 0 0 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 3px;
+        word-break: break-all;
+      }
+      .small {
+        font-size: 12px;
+      }
+      .error {
+        color: #b00020;
+      }
+      @media (prefers-color-scheme: dark) {
+        .error {
+          color: #ff6b6b;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>正在跳轉…</h1>
+      <p>如果沒有自動跳轉，請點下面連結。</p>
+      <p><a id="targetLink" href="#" rel="noopener noreferrer">—</a></p>
+      <p id="error" class="small error" hidden></p>
+    </main>
+
+    <script>
+      (function () {
+        /** @param {string} s */
+        function isProbablyUrl(s) {
+          try {
+            const u = new URL(s);
+            return u.protocol === "https:" || u.protocol === "http:";
+          } catch {
+            return false;
+          }
+        }
+
+        const meta =
+          document.querySelector('meta[name="redirect-target"]') || null;
+        const toFromMeta = meta && meta.getAttribute("content");
+
+        const toFromGlobal =
+          typeof window.__REDIRECT_TARGET__ === "string"
+            ? window.__REDIRECT_TARGET__
+            : "";
+
+        const target =
+          (toFromMeta && toFromMeta.trim()) ||
+          (toFromGlobal && toFromGlobal.trim()) ||
+          "";
+
+        const link = document.getElementById("targetLink");
+        const err = document.getElementById("error");
+
+        if (!target || !isProbablyUrl(target)) {
+          link.textContent = "未設定目標網址";
+          link.href = "#";
+          err.hidden = false;
+          err.textContent =
+            "找不到可用的目標網址。請在 <meta name=\"redirect-target\"> 設定 content，或設定 window.__REDIRECT_TARGET__。";
+          return;
+        }
+
+        link.textContent = target;
+        link.href = target;
+
+        // 同步更新 <meta http-equiv="refresh"> 作為 fallback
+        const refresh = document.querySelector('meta[http-equiv="refresh"]');
+        if (refresh) refresh.setAttribute("content", "0; url=" + target);
+
+        // 立即跳轉（避免留下歷史紀錄，用 replace）
+        window.location.replace(target);
+      })();
+    </script>
+  </body>
+</html>
